@@ -82,7 +82,7 @@ html,body{margin:0;background:#0b0808;color:#f3e6d0;font-family:system-ui,-apple
 
 #controls{position:absolute;inset:0;pointer-events:none;--b:clamp(32px,10.5vh,42px);--j:clamp(110px,38vh,150px)}
 .pc{position:absolute;inset:0;pointer-events:none}.pc>*{pointer-events:auto}
-.pc button{position:absolute;width:var(--b);height:var(--b);border-radius:50%;border:2px solid #ffffff55;padding:0;color:#fff;display:flex;align-items:center;justify-content:center;opacity:.5;touch-action:none;box-shadow:none;font:inherit;transition:opacity .08s,transform .08s}
+.pc button{position:absolute;width:var(--b);height:var(--b);border-radius:50%;border:2px solid #ffffff55;padding:0;color:#fff;display:flex;align-items:center;justify-content:center;opacity:.6;touch-action:none;box-shadow:none;font:inherit;transition:opacity .08s,transform .08s}
 .pc button svg{width:76%;height:76%;fill:currentColor;stroke:currentColor;stroke-width:0;pointer-events:none}
 .pc button.on,.pc button:active{opacity:.95;transform:scale(.9)}
 .bsp,.bspk{display:none!important}.bsp.show,.bspk.show{display:flex!important;opacity:.85;animation:pop .28s ease-out}
@@ -226,14 +226,13 @@ let TRN=0,F=[],round=1,wins=[0,0],timer=60,phase='menu',last=0,shake=0,parts=[],
 const PK=[{left:0,right:0,block:0,down:0},{left:0,right:0,block:0,down:0}];let pids=['shipper','girl'],LD=0,BOT=1;
 const arena=$('arena'),bgc=$('bg'),fxc=$('fx'),fx=fxc.getContext('2d');
 let W=0,H=0,GROUND=0,DPR=1;
-function layoutCtl(){const vh=innerHeight,b=Math.max(30,Math.min(44,vh*.105)),big=b*1.4,mid=b,sm=b*.95;
+function layoutCtl(){const vh=innerHeight,s=Math.max(42,Math.min(76,vh*.165));
  const pc=$('pc0');if(!pc)return;
  const jy=pc.querySelector('.joy');jy.style.left='8px';jy.style.right='auto';
- const px=big/2+14,py=big/2+12,r1=big/2+mid/2+10;
+ const r=(s+8)*.72,px=r+s/2+14,py=r+s/2+12;
  const put=(k,size,xr,yb)=>{const el=pc.querySelector('[data-k="'+k+'"]');if(!el)return;el.style.width=el.style.height=size+'px';el.style.left='auto';el.style.right=(xr-size/2)+'px';el.style.bottom=(yb-size/2)+'px'};
- const pol=(k,size,r,deg)=>{const a=deg*Math.PI/180;put(k,size,px-r*Math.cos(a),py+r*Math.sin(a))};
- put('light',big,px,py);pol('kick',mid,r1,180);pol('heavy',mid,r1,135);pol('block',mid,r1,90);
- const sz=b*1.15,mx=sz/2+12,my=(H||vh)*.5;put('spikes',sz,mx,my);put('special',sz,mx,my+sz+12);
+ put('light',s,px,py-r);put('kick',s,px-r,py);put('heavy',s,px,py+r);put('block',s,px+r,py);
+ const sz=s*.78,yb=py+r+s/2+sz/2+10;put('spikes',sz,sz/2+8,yb);put('special',sz,sz/2+8,yb+sz+10);
  const pn=pc.querySelector('.pn');pn.style.left='12px';pn.style.right='auto'}
 function resize(){const r=arena.getBoundingClientRect();W=r.width;H=r.height;GROUND=H*.93;DPR=Math.min(2.5,devicePixelRatio||1);
  for(const c of [bgc,fxc,$('gl')]){c.width=Math.round(W*DPR);c.height=Math.round(H*DPR)}drawBG();layoutCtl()}
