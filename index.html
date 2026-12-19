@@ -302,16 +302,16 @@ function doHit(a,b,m,proj){if(b.hid)return false;const dist=Math.abs(a.x-b.x);
  if(b.st=='block'){d*=.15;b.x+=a.dir*(m.kb||0)*.3;burst(px,py,10,['#9ef','#fff','#5ab0ff'],160,2.5);snd('blk');b.en=Math.min(100,b.en+4);txt(px,py-20,'БЛОК','#9ef');b.hp-=d}
  else{b.hp-=d;b.st=air(b)?'air':'hit';b.t=b.ht=(d<=9?.4:d<=15?.55:.75);b.mv=null;b.fl=.12;b.k='';b.kv=(b.kv||0)+a.dir*Math.max(.07,(m.kb||0)*2.4)*10;if(air(b))b.vy=Math.max(b.vy,.4);
   if(b.ai&&!b.dummy){b.aiMove=0;b.aiT=b.t+.25+Math.random()*.35;const r=Math.random();if(r<.35)b.aiRetreat=b.t+.5;else if(r<.6)b.aiBlock=b.t+.45}
-  if(a.k!='light')slowmo=Math.max(slowmo,.07);
+  slowmo=Math.max(slowmo,a.k=='light'?.035:.07);
   burst(px,py,a.k=='special'?36:a.k=='heavy'?24:14,m.cost?['#8cff6a','#d8ffb0','#ffffff']:a.c.cols,a.k=='light'?200:320,a.k=='light'?3:4);
   snd(a.k=='light'?'l':'h');shake=Math.max(shake,m.sh||3);txt(px+(Math.random()-.5)*30,py-30,'-'+Math.round(d),'#ffd04a');
   a.en=Math.min(100,a.en+(m.en||3));b.en=Math.min(100,b.en+5);
   if(a.k=='special'||(proj&&!m.cost)){slowmo=.2;flash(.18)}}
  b.x=Math.min(.87,Math.max(.13,b.x));return true}
 function flash(v){const e=$('flash');e.style.transition='none';e.style.opacity=v;setTimeout(()=>{e.style.transition='opacity .45s';e.style.opacity=0},50)}
-function upd(f,o,dt){if(!f.ko&&f.st!='dodge')f.dir=o.x>f.x?1:-1;f.fl-=dt;f.dcd=(f.dcd||0)-dt;
+function upd(f,o,dt){f.lt=Math.max(0,(f.lt||0)-dt);if(!f.ko&&f.st!='dodge')f.dir=o.x>f.x?1:-1;f.fl-=dt;f.dcd=(f.dcd||0)-dt;
  // vertical
- if(f.y>0||f.vy>0){f.vy-=4.6*dt;f.y+=f.vy*dt;if(f.y<=0){f.y=0;f.vy=0;if(!f.ko&&(f.st=='air'||f.st=='wind'||f.st=='act'||f.st=='rec')&&(f.k=='jkick'||f.st=='air')){f.st='idle';f.mv=null;f.k=''}}}
+ if(f.y>0||f.vy>0){f.vy-=4.6*dt;f.y+=f.vy*dt;if(f.y<=0){f.y=0;f.vy=0;if(!f.ko&&!f.lt)f.lt=.16;if(!f.ko&&(f.st=='air'||f.st=='wind'||f.st=='act'||f.st=='rec')&&(f.k=='jkick'||f.st=='air')){f.st='idle';f.mv=null;f.k=''}}}
  if(f.kv){f.x+=f.kv*dt;f.kv*=Math.max(0,1-10*dt);if(Math.abs(f.kv)<.02)f.kv=0;f.x=Math.min(.87,Math.max(.13,f.x))}
  if(f.ko)return;
  if(f.st=='dizzy'){f.dir=o.x>f.x?1:-1;return}
@@ -396,22 +396,24 @@ function segFr(a,p){return a[Math.max(0,Math.min(a.length-1,Math.floor(p*a.lengt
 function spriteState(f){const m=f.mv,k=f.k,st=f.st;
  let fr='stance',lean=0,ox=0,oy=0,sy=1,sx=1;
  const over=phase=='over'&&F.some(x=>x.ko||x.st=='dizzy');
- if(f.ko){const t=f.kot||0;fr=t<.12?'hith':t<.3?'fall':t<.45?'fmid':'lying'}
+ if(f.ko){const t=f.kot||0;fr=t<.12?'hith':t<.3?'fall':t<.45?'fmid':'lying';if(t<.3){lean=-.1*(t<.12?t/.12:1);ox=-40*Math.min(1,t/.3)}}
  else if(st=='dizzy'){const c=(T*.8)%1,p=c<.5?c*2:2-c*2;fr=(f.c.nm?['dz1','dz1','dz1','dz2','dz2']:['dz1','t_dz1_dz2_1','t_dz1_dz2_2','t_dz1_dz2_3','dz2'])[Math.round(p*4)]}
  else if(over){fr=Math.floor(T*1.6)%2?'win2':'win';oy=-Math.abs(Math.sin(T*5))*10}
- else if(st=='hit'){fr=f.t>(f.ht||.42)*.5?'hith':'hitl'}
+ else if(st=='hit'){const hp=Math.max(0,Math.min(1,f.t/(f.ht||.42)));fr=hp>.5?'hith':'hitl';ox=-48*hp*hp;lean=-.1*hp*hp;sy=1-.03*hp}
  else if(st=='dodge'){if(f.c.nm){fr=f.dd>0?(f.t>.17?'dv1':'dv2'):'bd'}else{fr=f.dd>0?'crouch':'bd';if(f.dd>0)lean=-.12;else lean=-.28}}
  else if(st=='block'){fr=f.cr?'cb':'block'}
  else if(m&&(st=='wind'||st=='act'||st=='rec')){const q=pickSeq(f);
-  if(st=='wind'){fr=segFr(q.W,1-f.t/m.w);}
-  else if(st=='act'){const p=1-f.t/m.a;fr=q.rep?q.A[Math.floor(p*12)%q.A.length]:segFr(q.A,p);oy=(q.oy||0)*1.67;}
-  else{fr=segFr(q.R,1-f.t/m.r);}}
- else if(st=='air'&&f.y>0){fr=f.vy>1.0?'jup':(f.vy>-.35?'jpeak':(f.c.nm?'jfall':'jup'))}
+  const K=k=='light'?.55:k=='kick'?.9:1,KD=m.dash?.4:1;
+  if(st=='wind'){const p=1-f.t/m.w;fr=segFr(q.W,p);const e=p*p;ox=-34*K*e;lean=-.05*K*e;sx=1-.025*K*e;sy=1+.015*K*e}
+  else if(st=='act'){const p=1-f.t/m.a;fr=q.rep?q.A[Math.floor(p*12)%q.A.length]:segFr(q.A,p);oy=(q.oy||0)*1.67;const u=Math.min(1,p*3.5),e=1-(1-u)*(1-u);ox=-34*K*(1-e)+70*K*KD*e*(1-p*.35);lean=(-.05+.12*e)*K*KD;sx=1+.045*K*(1-p)*KD;sy=1-.02*K*(1-p)}
+  else{const p=1-f.t/m.r;fr=segFr(q.R,p);const e=(1-p)*(1-p);ox=55*K*KD*e;lean=.05*K*KD*e}}
+ else if(st=='air'&&f.y>0){fr=f.vy>1.0?'jup':(f.vy>-.35?'jpeak':(f.c.nm?'jfall':'jup'));if(f.vy>1.0){sy=1.05;sx=.97}else if(f.vy<-.35){sy=1.03;sx=.98}}
  else if(st=='air'){fr='jland'}
  else if(f.cr){fr='crouch'}
  else if(f.moving){fr=WALK[((Math.floor(f.walk*13/(2*Math.PI)*8)%8)+8)%8]}
- else{fr='stance';sy=1+Math.sin(T*1.8+f.side*2)*.005}
+ else{fr='stance';const b=Math.sin(T*1.8+f.side*2);sy=1+b*.011;sx=1-b*.004}
  if(k=='fin'&&m&&(st=='wind'||st=='act'||st=='rec')){const e=st=='wind'?m.w-f.t:st=='act'?m.w+m.a-f.t:m.w+m.a+m.r-f.t;const x=Math.max(0,Math.min(1,(e-.2)/.75));oy=-340*4*x*(1-x)}
+ if(f.lt>0&&!f.ko){const k=f.lt/.16;sy*=1-.1*k;sx*=1+.06*k}
  if(f.c.nm)fr=f.c.nm[fr]||fr;
  return{fr,lean,ox,oy,sy,sx}}
 function drawSpr(fr,alpha,S,M){const F0=SPF[fr],c=Math.cos(S.lean),s=Math.sin(S.lean),q=new Float32Array(8);
@@ -428,7 +430,9 @@ function renderSprite(f){const M=fighterMatrix(f);f._M=M;f._X=null;gl.uniform2f(
  let want=SP.tgt;if(SP.tw){const i=Math.floor((T-SP.tw0)/(SP.tw.length>1?.02:.045));if(i<SP.tw.length)want=SP.tw[i];else SP.tw=null}
  if(want!==SP.shown){SP.prev=SP.shown;SP.shown=want;SP.t0=T}
  const dur=SP.tw?.012:(SP.shown=='stance'?.1:.03),q=Math.min(1,(T-SP.t0)/dur);
+ if(f.st=='act'&&!f.ko&&SP.hist){for(const h of SP.hist){const ag=T-h.T;if(ag>.025&&ag<.15)drawSpr(h.fr,.26*(1-ag/.15),h.S,h.M)}}
  if(q<1&&SP.prev)drawSpr(SP.prev,1,S,M);drawSpr(SP.shown,SP.prev&&q<1?q:1,S,M);
+ (SP.hist||(SP.hist=[])).push({fr:SP.shown,M,S,T});while(SP.hist.length&&T-SP.hist[0].T>.17)SP.hist.shift();
  const i=F.indexOf(f),sh=$('sh'+i);sh.style.left=M.X+'px';sh.style.top=(GROUND-H*.025)+'px';sh.style.width=H*.28*(1-Math.min(.6,f.y*1.5))+'px';sh.style.opacity=f.ko?.7:1}
 function renderFighter(f){if(f.R.sprite)return renderSprite(f);const R=f.R,X=boneXf(R,f.pose),M=fighterMatrix(f);f._M=M;f._X=X;
  gl.uniform2f(uRes,W,H);
