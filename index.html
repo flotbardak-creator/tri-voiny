@@ -133,7 +133,10 @@ html,body{margin:0;background:#0b0808;color:#f3e6d0;font-family:system-ui,-apple
 #pickT{text-align:center;font-weight:900;font-size:20px;color:#8cff6a;margin:6px 0 10px;min-height:26px}
 .card{position:relative}
 .card.picked{border-color:#8cff6a;box-shadow:0 0 0 3px #8cff6a,0 0 26px #8cff6a99;transform:scale(1.04);transition:transform .15s}
-.card.picked.opp{border-color:#ff5a4a;box-shadow:0 0 0 3px #ff5a4a,0 0 26px #ff5a4a99}
+.card.picked{animation:pkG .55s ease-in-out infinite alternate}
+.card.picked.opp{border-color:#ff5a4a;box-shadow:0 0 0 3px #ff5a4a,0 0 26px #ff5a4a99;animation:pkR .55s ease-in-out infinite alternate}
+@keyframes pkG{from{box-shadow:0 0 0 2px #8cff6a,0 0 10px #8cff6a55}to{box-shadow:0 0 0 5px #d6ffc4,0 0 42px #8cff6a}}
+@keyframes pkR{from{box-shadow:0 0 0 2px #ff5a4a,0 0 10px #ff5a4a55}to{box-shadow:0 0 0 5px #ffc2bb,0 0 42px #ff5a4a}}
 .card.picked::after{content:'\2713  ' attr(data-tag);position:absolute;left:8px;right:8px;top:8px;padding:5px 0;text-align:center;font-weight:900;font-size:15px;letter-spacing:1px;color:#0b1a08;background:#8cff6a;border-radius:8px}
 .card.picked.opp::after{background:#ff5a4a;color:#fff}
 .bsp.finb{opacity:1!important;transform:scale(1.25);box-shadow:0 0 0 3px #fff,0 0 34px #ffd04a;animation:finp .45s ease-in-out infinite alternate}
@@ -667,11 +670,15 @@ function mkJoy(p,joy,knob){const keys=PK[p];let id=null,ox=0,oy=0,R=50,tC=0,fire
 const KC={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyS:'down',ArrowDown:'down',KeyW:'jump',ArrowUp:'jump',KeyE:'block',KeyM:'block',KeyF:'light',KeyJ:'light',KeyG:'kick',KeyK:'kick',KeyH:'heavy',KeyL:'heavy',KeyT:'special',KeyI:'special',KeyR:'spikes',KeyO:'spikes',KeyQ:'dodge',Space:'jump',KeyU:'spin'};
 addEventListener('keydown',e=>{const k=KC[e.code];if(k){if(!e.repeat)press(0,k,1);e.preventDefault()}});
 addEventListener('keyup',e=>{const k=KC[e.code];if(k)press(0,k,0)});
+function pickFx(nm){try{const c=getAC();if(c.state=='suspended')c.resume();const t=c.currentTime,g=c.createGain();g.connect(c.destination);
+ const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(420,t+.18);const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;o.connect(lp);lp.connect(g);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.start(t);o.stop(t+.45);
+ const k=c.createOscillator(),kg=c.createGain();k.frequency.setValueAtTime(150,t);k.frequency.exponentialRampToValueAtTime(40,t+.2);k.connect(kg);kg.connect(c.destination);kg.gain.setValueAtTime(.7,t);kg.gain.exponentialRampToValueAtTime(.001,t+.3);k.start(t);k.stop(t+.35)}catch(e){}
+ try{if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(nm).toLowerCase());u.lang='ru-RU';u.pitch=.55;u.rate=.85;u.volume=1;setTimeout(()=>speechSynthesis.speak(u),180)}}catch(e){}}
 let pickLock=0;const picks=[];function resetPick(){pickLock=0;picks.length=0;$('pickT').textContent='ТЫ: выбери бойца';document.querySelectorAll('.card').forEach(c=>{c.classList.remove('picked','opp');c.removeAttribute('data-tag')})}
 document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(pickLock)return;snd('blk');picks.push(c.dataset.id);
  if(pickLock)return;const nm=c.querySelector('.nm').textContent;
- if(picks.length==1){c.classList.add('picked');c.dataset.tag='ТЫ';$('pickT').textContent='ТЫ: '+nm+' ✓ — теперь выбери СОПЕРНИКА'}
- else{pickLock=1;c.classList.add('picked','opp');c.dataset.tag='СОПЕРНИК';const a=picks[0],b=picks[1];$('pickT').textContent='ТЫ: '+document.querySelector('.card[data-id="'+a+'"] .nm').textContent+'  vs  СОПЕРНИК: '+nm;setTimeout(()=>{resetPick();start(a,b)},1000)}});
+ if(picks.length==1){c.classList.add('picked');c.dataset.tag='ТЫ';pickFx(nm);$('pickT').textContent='ТЫ: '+nm+' ✓ — теперь выбери СОПЕРНИКА'}
+ else{pickLock=1;c.classList.add('picked','opp');c.dataset.tag='СОПЕРНИК';pickFx(nm);const a=picks[0],b=picks[1];$('pickT').textContent='ТЫ: '+document.querySelector('.card[data-id="'+a+'"] .nm').textContent+'  vs  СОПЕРНИК: '+nm;setTimeout(()=>{resetPick();start(a,b)},1000)}});
 $('again').onclick=()=>start(pids[0],pids[1]);
 $('exitT').onclick=()=>{music.level(1);phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
 $('menu').onclick=()=>{music.level(1);phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
