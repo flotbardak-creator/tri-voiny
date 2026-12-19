@@ -39,21 +39,6 @@ html,body{margin:0;background:#0b0808;color:#f3e6d0;font-family:system-ui,-apple
 #spgal img{height:100%;width:auto;border-radius:10px;filter:brightness(.62) saturate(1.1);box-shadow:0 6px 24px #000}
 @keyframes spM{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 #spvig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#000000d8 0%,#000000a0 32%,#00000030 62%,#000000aa 100%);pointer-events:none}
-#splash.sp-b #spgal{top:5%;height:90%;flex-direction:column;gap:12px;animation:none;width:100%}
-#splash.sp-b .spr{display:flex;gap:12px;height:calc(50% - 6px);width:max-content;animation:spM 90s linear infinite}
-#splash.sp-b .spr{gap:0}
-#splash.sp-b .spr img{margin-left:-70px;border-radius:0;box-shadow:none;filter:brightness(var(--b,.55)) saturate(1.05);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-composite:intersect}
-#splash.sp-b .spr:nth-child(2){animation-direction:reverse}
-#splash.sp-b #spvig{background:radial-gradient(ellipse at 50% 50%,#000000e6 0%,#000000b0 30%,#00000040 65%,#00000099 100%)}
-#splash.sp-c #spgal{top:0;height:100%;width:100%;animation:none;display:block}
-#splash.sp-c .sps{position:absolute;inset:0;opacity:0;transition:opacity 1s}
-#splash.sp-c .sps.on{opacity:1}
-#splash.sp-c .spbg{position:absolute;inset:-5%;background-size:cover;background-position:center;filter:blur(22px) brightness(.35)}
-#splash.sp-c .sps img{position:absolute;right:6%;top:6%;height:88%;width:auto;filter:none;animation:spK 7s linear both}
-@keyframes spK{from{transform:scale(1)}to{transform:scale(1.07)}}
-#splash.sp-c #spvig{background:linear-gradient(90deg,#000000f0 0%,#000000b0 38%,#00000010 70%)}
-#splash.sp-c #spmid{margin-right:auto;margin-left:5%;text-align:left;width:46%}
-#splash.sp-c #spbarw{margin-left:0}
 #spmid{position:relative;z-index:2;text-align:center;width:44%;min-width:260px}
 #sptitle{font-weight:900;font-size:clamp(34px,8.5vw,88px);line-height:1;letter-spacing:5px;color:#ffd04a;text-shadow:0 4px 0 #7a1d0a,0 0 34px #ff5a1a;animation:spT 3.5s infinite,spZ .9s ease-out both}
 @keyframes spZ{from{transform:scale(1.6);opacity:0}to{transform:none;opacity:1}}
@@ -675,13 +660,7 @@ document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(pickLock)return;
 $('again').onclick=()=>start(pids[0],pids[1]);
 $('exitT').onclick=()=>{music.level(1);phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
 $('menu').onclick=()=>{music.level(1);phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
-(function(){const gal=$('spgal'),V=(location.search.match(/sp=(\w)/)||[])[1]||'b',ord=(m)=>Array.from({length:13},(_,i)=>(i*m)%13+1);
- const FB=[0.66, 0.7, 0.68, 0.65, 0.8, 0.43, 0.48, 0.32, 0.77, 0.52, 0.54, 0.55, 0.49],im=(i)=>'<img src="f/spl'+i+'.webp" alt="" style="--b:'+FB[i-1]+'">';let h='';
- if(V=='b'){const r=(o)=>'<div class="spr">'+o.concat(o).map(im).join('')+'</div>';h=r(ord(5))+r(ord(7))}
- else if(V=='c'){h=ord(5).map(i=>'<div class="sps"><div class="spbg" style="background-image:url(f/spl'+i+'.webp)"></div>'+im(i)+'</div>').join('')}
- else{h=ord(5).concat(ord(5)).map(im).join('')}
- gal.innerHTML=h;$('splash').classList.add('sp-'+V);
- if(V=='c'){const S=gal.children;let k=0;S[0].classList.add('on');setInterval(()=>{S[k].classList.remove('on');k=(k+1)%S.length;S[k].classList.add('on')},3200)}
+(function(){const gal=$('spgal');let h='';for(let k=0;k<2;k++)for(let i=1;i<=13;i++)h+='<img src="f/spl'+((i*5+k*0)%13+1)+'.webp" alt="">';gal.innerHTML=h;
  const sp=$('splash'),bar=$('spbar'),msg=$('spmsg'),tin=$('sptip'),mb=$('mute'),t0=performance.now();
  const tips=['Блок гасит почти весь урон — держи его, когда бот атакует','Энергия копится от ударов. Звезда ★ — мощный супер-удар','Уклонение отскоком спасает от тяжёлых ударов','Выиграй два раунда — и тогда добей соперника!'];let ti=0,done=0,failed=0;
  tin.textContent=tips[0];setInterval(()=>{if(!done){ti=(ti+1)%tips.length;tin.textContent=tips[ti]}},2800);
