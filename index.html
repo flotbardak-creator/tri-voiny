@@ -94,7 +94,13 @@ html,body{margin:0;background:#0b0808;color:#f3e6d0;font-family:system-ui,-apple
 .pc.p1 .knob{background:radial-gradient(circle at 40% 35%,#7ab8ff,#1f5ab2)}
 .pn{position:absolute;bottom:calc(var(--j) + 14px);font-size:11px;font-weight:800;color:#ffffffaa;text-shadow:0 1px 2px #000;letter-spacing:1px}
 #pickT{text-align:center;font-weight:900;font-size:20px;color:#8cff6a;margin:6px 0 10px;min-height:26px}
-.card.picked{border-color:#8cff6a}
+.card{position:relative}
+.card.picked{border-color:#8cff6a;box-shadow:0 0 0 3px #8cff6a,0 0 26px #8cff6a99;transform:scale(1.04);transition:transform .15s}
+.card.picked.opp{border-color:#ff5a4a;box-shadow:0 0 0 3px #ff5a4a,0 0 26px #ff5a4a99}
+.card.picked::after{content:'\2713  ' attr(data-tag);position:absolute;left:8px;right:8px;top:8px;padding:5px 0;text-align:center;font-weight:900;font-size:15px;letter-spacing:1px;color:#0b1a08;background:#8cff6a;border-radius:8px}
+.card.picked.opp::after{background:#ff5a4a;color:#fff}
+.bsp.finb{opacity:1!important;transform:scale(1.25);box-shadow:0 0 0 3px #fff,0 0 34px #ffd04a;animation:finp .45s ease-in-out infinite alternate}
+@keyframes finp{from{filter:brightness(1)}to{filter:brightness(1.7)}}
 #rotate{display:none;position:fixed;inset:0;z-index:999;background:#0b0808;color:#ffcf7a;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;font-weight:800;font-size:18px;padding:20px}
 #rotate svg{width:64px;height:64px;fill:none;stroke:#ffcf7a;stroke-width:2;animation:rot 2.2s ease-in-out infinite}
 @keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
@@ -268,7 +274,7 @@ function newRound(){for(const f of F){Object.assign(f,{hp:100,st:'idle',t:0,x:f.
 function ann(t,stay){const a=$('ann');a.textContent=t;a.className='';void a.offsetWidth;a.className=stay?'stay':'show'}
 function hud(){for(let i=0;i<2;i++){const f=F[i];$('h'+i).style.width=Math.max(0,f.hp)+'%';$('d'+i).style.width=Math.max(0,f.hp)+'%';
  $('e'+i).style.width=f.en+'%';$('ew'+i).classList.toggle('full',f.en>=100);$('w'+i).textContent='★'.repeat(wins[i])}
- $('timer').textContent=Math.ceil(timer);for(let p=0;p<2;p++){const f=F[p],B=BT[p];if(!f||!B)continue;B.special.classList.toggle('show',f.en>=100);B.spikes.classList.toggle('show',!!f.c.mv.spikes&&f.en>=40)}}
+ $('timer').textContent=Math.ceil(timer);for(let p=0;p<2;p++){const f=F[p],B=BT[p];if(!f||!B)continue;const fin=phase=='finish'&&finWin==p&&!f.fd;B.special.classList.toggle('show',f.en>=100||fin);B.special.classList.toggle('finb',fin);B.spikes.classList.toggle('show',!!f.c.mv.spikes&&f.en>=40)}}
 // ---------- sound ----------
 let AC=null;
 function snd(type){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
@@ -542,7 +548,7 @@ function loop(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;if(slowmo>0)
  requestAnimationFrame(loop)}
 function endRound(w,time){if(phase!='fight')return;const l=1-w;F[l].ko=1;F[l].kot=0;F[l].hp=Math.max(0,F[l].hp);F[l].st='ko';F[l].y=Math.max(F[l].y,0);wins[w]++;if(wins[w]>=2&&F[l].c.sprite){F[l].ko=0;F[l].st='dizzy';F[l].mv=null;F[l].k='';F[l].vy=0}slowmo=.6;shake=12;snd('h');
  burst(F[l].x*W,hitY(F[l]),40,F[w].c.cols,340,4);
- if(wins[w]>=2){phase='finish';finWin=w;koT=5;F[w].fd=0;setTimeout(()=>{if(phase=='finish')ann(BOT&&w==1?'ПОРАЖЕНИЕ…':(BOT?'ДОБЕЙ!':'ИГРОК '+(w+1)+': ДОБЕЙ!'),true)},700)}
+ if(wins[w]>=2){phase='finish';finWin=w;koT=5;F[w].fd=0;setTimeout(()=>{if(phase=='finish')ann(BOT&&w==1?'ПОРАЖЕНИЕ…':(BOT?'ДОБЕЙ! ЖМИ ★':'ИГРОК '+(w+1)+': ДОБЕЙ! ЖМИ ★'),true)},700)}
  else{phase='ko';ann(time?'ВРЕМЯ!':'НОКАУТ!');setTimeout(()=>ann(F[w].c.name+' — РАУНД'),1300);setTimeout(()=>{round++;newRound()},2900)}}
 function fatal(w,train){const f=F[w];if(f.fd)return;f.fd=1;$('ann').className='';snd('sp');setTimeout(()=>snd('h'),260);
  const o=F[1-w],fn=f.c.mv.fin;
@@ -592,9 +598,11 @@ function mkJoy(p,joy,knob){const keys=PK[p];let id=null,ox=0,oy=0,R=50,tC=0,fire
 const KC={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyS:'down',ArrowDown:'down',KeyW:'jump',ArrowUp:'jump',KeyE:'block',KeyM:'block',KeyF:'light',KeyJ:'light',KeyG:'kick',KeyK:'kick',KeyH:'heavy',KeyL:'heavy',KeyT:'special',KeyI:'special',KeyR:'spikes',KeyO:'spikes',KeyQ:'dodge',Space:'jump',KeyU:'spin'};
 addEventListener('keydown',e=>{const k=KC[e.code];if(k){if(!e.repeat)press(0,k,1);e.preventDefault()}});
 addEventListener('keyup',e=>{const k=KC[e.code];if(k)press(0,k,0)});
-const picks=[];function resetPick(){picks.length=0;$('pickT').textContent=BOT?'ТЫ: выбери бойца':'ТЫ: выбери бойца';document.querySelectorAll('.card').forEach(c=>c.classList.remove('picked'))}
-document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{snd('blk');picks.push(c.dataset.id);
- if(picks.length==1){c.classList.add('picked');$('pickT').textContent='СОПЕРНИК: выбери бойца'}else{const a=picks[0],b=picks[1];resetPick();start(a,b)}});
+let pickLock=0;const picks=[];function resetPick(){pickLock=0;picks.length=0;$('pickT').textContent='ТЫ: выбери бойца';document.querySelectorAll('.card').forEach(c=>{c.classList.remove('picked','opp');c.removeAttribute('data-tag')})}
+document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(pickLock)return;snd('blk');picks.push(c.dataset.id);
+ if(pickLock)return;const nm=c.querySelector('.nm').textContent;
+ if(picks.length==1){c.classList.add('picked');c.dataset.tag='ТЫ';$('pickT').textContent='ТЫ: '+nm+' ✓ — теперь выбери СОПЕРНИКА'}
+ else{pickLock=1;c.classList.add('picked','opp');c.dataset.tag='СОПЕРНИК';const a=picks[0],b=picks[1];$('pickT').textContent='ТЫ: '+document.querySelector('.card[data-id="'+a+'"] .nm').textContent+'  vs  СОПЕРНИК: '+nm;setTimeout(()=>{resetPick();start(a,b)},1000)}});
 $('again').onclick=()=>start(pids[0],pids[1]);
 $('exitT').onclick=()=>{phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
 $('menu').onclick=()=>{phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
