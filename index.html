@@ -70,6 +70,12 @@ html,body{margin:0;background:#0b0808;color:#f3e6d0;font-family:system-ui,-apple
 </style>
 <div id="splash"><div id="spgal"></div><div id="spvig"></div><canvas id="spc"></canvas><div id="spmid"><div id="sptitle">ТРИ ВОЙНЫ</div><div id="spsub">БОЙ ПРОТИВ БОТА</div><div id="spbarw"><div id="spbar"></div></div><div id="spmsg">ЗАГРУЗКА…</div><div id="sptip"></div></div></div>
 <button id="mute" aria-label="Музыка">♪</button>
+<div id="pz"><div class="pzb"><div class="pzt">ПАУЗА</div><button id="pzC">Продолжить</button><button id="pzM">♪ Музыка: вкл</button><button id="pzX">Выйти в выбор бойцов</button></div></div>
+<style>#pz{display:none;position:fixed;inset:0;z-index:1700;background:#000c;align-items:center;justify-content:center}
+.pzb{display:flex;flex-direction:column;gap:10px;min-width:240px;padding:16px 20px;background:#1c1512;border:2px solid #ffb347;border-radius:14px;box-shadow:0 0 30px #ff6a1a66}
+.pzt{text-align:center;font-weight:900;letter-spacing:4px;color:#ffcf7a;font-size:20px}
+.pzb button{padding:11px 14px;font-size:16px;font-weight:800;border-radius:10px;border:1px solid #ffffff44;background:#2b1f18;color:#ffd58a}
+#pzC{background:#8cff6a;color:#0b1a08;border-color:#8cff6a}</style>
 <div id="select">
  <h1>ТРИ ВОЙНЫ</h1>
  <div class="sub">Бой против бота</div>
@@ -286,7 +292,7 @@ function boneXf(R,pose){const B=R.bones,n=B.length,X=R._xf||(R._xf=new Float32Ar
  return X}
 function skinPt(R,X,bi,x,y){const b=R.bones[bi],a=X[bi*4],c=Math.cos(a),s=Math.sin(a),dx=x-b.h[0],dy=y-b.h[1];return[c*dx-s*dy+X[bi*4+2],s*dx+c*dy+X[bi*4+3]]}
 // ---------- state ----------
-let TRN=0,F=[],round=1,wins=[0,0],timer=60,phase='menu',last=0,shake=0,parts=[],projs=[],slowmo=0,koT=0,finWin=-1,T=0;
+let paused=0,TRN=0,F=[],round=1,wins=[0,0],timer=60,phase='menu',last=0,shake=0,parts=[],projs=[],slowmo=0,koT=0,finWin=-1,T=0;
 const PK=[{left:0,right:0,block:0,down:0},{left:0,right:0,block:0,down:0}];let pids=['shipper','girl'],LD=0,BOT=1;
 const arena=$('arena'),bgc=$('bg'),fxc=$('fx'),fx=fxc.getContext('2d');
 let W=0,H=0,GROUND=0,DPR=1;
@@ -349,7 +355,7 @@ const music=(()=>{let ctx,mg,dl,nb,timer=0,step=0,nxt=0,started=0,muted=0,lvl=1;
   if(big)for(const [s0,m,l] of LEAD[bar])if(k==s0){const o=osc('square',mf(m),t,S*l,.07,dl,2400);const o2=osc('sawtooth',mf(m)*1.004,t,S*l,.04,dl,1800)}}
  function tick(){while(nxt<ctx.currentTime+.25){sched(step,nxt);nxt+=S;step=(step+1)%128}}
  function apply(){if(!ctx)return;mg.gain.setTargetAtTime(muted?0:.55*lvl,ctx.currentTime,.4)}
- return{start(){if(started)return;try{ctx=getAC();if(ctx.state=='suspended')ctx.resume();
+ return{start(){if(started){try{if(ctx&&ctx.state!='running')ctx.resume()}catch(_){}return}try{ctx=getAC();if(ctx.state=='suspended')ctx.resume();
    mg=ctx.createGain();mg.gain.value=0;const cp=ctx.createDynamicsCompressor();mg.connect(cp);cp.connect(ctx.destination);
    dl=ctx.createGain();dl.gain.value=1;dl.connect(mg);const d=ctx.createDelay(1),fb=ctx.createGain();d.delayTime.value=S*3;fb.gain.value=.38;dl.connect(d);d.connect(fb);fb.connect(d);const wg=ctx.createGain();wg.gain.value=.5;d.connect(wg);wg.connect(mg);
    nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const c=nb.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;
@@ -415,7 +421,7 @@ function upd(f,o,dt){f.lt=Math.max(0,(f.lt||0)-dt);if(!f.ko&&f.st!='dodge')f.dir
  else if(f.st=='dodge'){f.t-=dt;const dd=f.dd||-1,nx=f.x+dd*f.dir*.62*dt*Math.max(0,f.t/.34+.25);if(nx>.1&&nx<.9&&(dd<0||Math.abs(nx-o.x)>.14))f.x=nx;if(f.t<=0){f.st='idle'}}
  let mvDir=0,blk=false;
  if(f.ai){aiThink(f,o,dt);mvDir=f.aiMove;blk=f.aiBlock>0;if(f.aiRetreat>0){f.aiRetreat-=dt;if(f.st=='idle')mvDir=-f.dir}}else{const K=PK[f.side];mvDir=(K.right?1:0)-(K.left?1:0);blk=!!K.block}
- if(phase!='fight'){mvDir=0;blk=false}
+ if(phase!='fight'&&!(phase=='finish'&&!f.ai&&F.indexOf(f)==finWin&&!f.fd)){mvDir=0;blk=false}
  if(f.st=='idle'&&blk)f.st='block';else if(f.st=='block'&&!blk)f.st='idle';
  f.cr=!!(f.c.sprite&&!air(f)&&(f.st=='idle'||f.st=='block')&&(f.ai?f.aiCr>0:PK[f.side].down));f.aiCr=(f.aiCr||0)-dt;
  f.moving=0;
@@ -504,6 +510,7 @@ function spriteState(f){const m=f.mv,k=f.k,st=f.st;
   if(st=='wind'){const p=1-f.t/m.w,e=p*p,tr=Math.max(0,(p-.45)/.55);ox=-46*e+Math.sin(T*70)*4*tr;oy=Math.sin(T*55)*2.5*tr;lean=-.09*e;sy=1+.05*e;sx=1+.025*e}
   else if(st=='act'){const p=1-f.t/m.a,u=Math.min(1,p*4),e=1-(1-u)*(1-u);ox=-46*(1-e)+78*e*(1-p*.15);lean=-.09*(1-e)+.2*e;sx=1+.07*(1-p);sy=1-.03*(1-p)}
   else{const p=1-f.t/m.r,e=(1-p)*(1-p);ox=66*e;lean=.12*e;sx=1+.015*e}}
+ if(f.id=='girl'&&k=='light'&&(f.vr==null?0:f.vr)<.3&&(st=='act'||st=='rec')){const p=st=='act'?1-f.t/m.a:1,e=st=='act'?Math.sin(Math.min(1,p*1.5)*Math.PI/2):(f.t/m.r)*(f.t/m.r);oy-=42*e;sy*=1+.075*e;sx*=1-.02*e;lean+=.05*e}
  if(f.lt>0&&!f.ko){const k=f.lt/.16;sy*=1-.1*k;sx*=1+.06*k}
  if(f.c.nm)fr=f.c.nm[fr]||fr;
  return{fr,lean,ox,oy,sy,sx}}
@@ -614,7 +621,7 @@ function drawFX(){fx.setTransform(DPR,0,0,DPR,0,0);fx.clearRect(0,0,W,H);
  for(const p of parts){if(!p.txt)continue;fx.globalAlpha=Math.max(0,Math.min(1,p.l));fx.font='900 '+Math.round(H*.05)+'px system-ui';fx.fillStyle=p.c;fx.strokeStyle='#000';fx.lineWidth=4;fx.textAlign='center';fx.strokeText(p.t,p.x,p.y);fx.fillText(p.t,p.x,p.y)}
  fx.globalAlpha=1}
 // ---------- loop ----------
-function loop(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;if(slowmo>0){slowmo-=dt;dt*=.3}T+=dt;
+function loop(now){{const mb=$('mute');if(mb){const hide=!$('splash');if(mb._h!==hide){mb._h=hide;mb.style.display=hide?'none':''}}}let dt=Math.min(.05,(now-last)/1000||0);last=now;if(paused)dt=0;if(slowmo>0){slowmo-=dt;dt*=.3}T+=dt;
  if(phase!='menu'&&F.length&&gl){
   if(phase=='fight'){timer-=dt;if(timer<=0){timer=0;endRound(F[0].hp>=F[1].hp?0:1,true)}}
   upd(F[0],F[1],dt);upd(F[1],F[0],dt);updProj(dt);
@@ -694,7 +701,10 @@ document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(pickLock)return;
  if(picks.length==1){c.classList.add('picked');c.dataset.tag='ТЫ';pickFx(nm);$('pickT').textContent='ТЫ: '+nm+' ✓ — теперь выбери СОПЕРНИКА'}
  else{pickLock=1;c.classList.add('picked','opp');c.dataset.tag='СОПЕРНИК';pickFx(nm);const a=picks[0],b=picks[1];$('pickT').textContent='ТЫ: '+document.querySelector('.card[data-id="'+a+'"] .nm').textContent+'  vs  СОПЕРНИК: '+nm;setTimeout(()=>{resetPick();start(a,b)},1000)}});
 $('again').onclick=()=>start(pids[0],pids[1]);
-$('exitT').onclick=()=>{music.level(1);phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
+function setPause(v){paused=v;$('pz').style.display=v?'flex':'none';if(v)$('pzM').textContent=music.isMuted()?'♪ Музыка: выкл':'♪ Музыка: вкл'}
+$('exitT').onclick=()=>setPause(1);$('pzC').onclick=()=>setPause(0);
+$('pzM').onclick=()=>{music.start();$('pzM').textContent=music.toggle()?'♪ Музыка: выкл':'♪ Музыка: вкл'};
+$('pzX').onclick=()=>{setPause(0);music.level(1);phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
 $('menu').onclick=()=>{music.level(1);phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
 (function(){const gal=$('spgal'),V=(location.search.match(/sp=(\w)/)||[])[1]||'b',ord=(m)=>Array.from({length:13},(_,i)=>(i*m)%13+1);
  const FB=[0.66, 0.7, 0.68, 0.65, 0.8, 0.43, 0.48, 0.32, 0.77, 0.52, 0.54, 0.55, 0.49],im=(i)=>'<img src="f/spl'+i+'.webp" alt="" style="--b:'+FB[i-1]+'">';let h='';
@@ -710,6 +720,8 @@ $('menu').onclick=()=>{music.level(1);phase='menu';$('fight').style.display='non
  const ready=()=>{done=1;bar.style.width='100%';msg.textContent=failed?'НЕ ВСЁ ЗАГРУЗИЛОСЬ — НАЖМИ':'НАЖМИ, ЧТОБЫ НАЧАТЬ';sp.classList.add('ready')};
  const go=()=>{if(!sp.classList.contains('ready')||sp.classList.contains('out'))return;music.start();music.level(1);sp.classList.add('out');setTimeout(()=>sp.remove(),800)};
  sp.addEventListener('pointerdown',go);addEventListener('keydown',go);
+ const mus0=()=>{music.start();music.level(1)};mus0();['pointerdown','touchstart','touchend','mousedown','keydown'].forEach(e=>addEventListener(e,mus0,{capture:true,passive:true}));
+ setTimeout(()=>{try{if(!done&&getAC().state!='running')msg.textContent='КОСНИСЬ ЭКРАНА — ЗАЗВУЧИТ МУЗЫКА'}catch(_){}},900);
  mb.classList.toggle('off',music.isMuted());mb.onclick=()=>{music.start();mb.classList.toggle('off',music.toggle())};
  const c=$('spc'),x=c.getContext('2d');let E=[];function rs(){c.width=innerWidth;c.height=innerHeight}rs();addEventListener('resize',rs);
  for(let i=0;i<40;i++)E.push({x:Math.random(),y:Math.random(),v:.05+Math.random()*.12,r:1+Math.random()*2.2,p:Math.random()*6});
