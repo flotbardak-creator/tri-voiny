@@ -41,6 +41,8 @@ html,body{margin:0;background:#0b0808;color:#f3e6d0;font-family:system-ui,-apple
 #spvig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#000000d8 0%,#000000a0 32%,#00000030 62%,#000000aa 100%);pointer-events:none}
 #splash.sp-b #spgal{top:5%;height:90%;flex-direction:column;gap:12px;animation:none;width:100%}
 #splash.sp-b .spr{display:flex;gap:12px;height:calc(50% - 6px);width:max-content;animation:spM 90s linear infinite}
+#splash.sp-b .spr{gap:0}
+#splash.sp-b .spr img{margin-left:-70px;border-radius:0;box-shadow:none;filter:brightness(var(--b,.55)) saturate(1.05);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-composite:intersect}
 #splash.sp-b .spr:nth-child(2){animation-direction:reverse}
 #splash.sp-b #spvig{background:radial-gradient(ellipse at 50% 50%,#000000e6 0%,#000000b0 30%,#00000040 65%,#00000099 100%)}
 #splash.sp-c #spgal{top:0;height:100%;width:100%;animation:none;display:block}
@@ -673,8 +675,8 @@ document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{if(pickLock)return;
 $('again').onclick=()=>start(pids[0],pids[1]);
 $('exitT').onclick=()=>{music.level(1);phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
 $('menu').onclick=()=>{music.level(1);phase='menu';$('fight').style.display='none';$('select').style.display='block';$('exitT').style.display='none';resetPick()};
-(function(){const gal=$('spgal'),V=(location.search.match(/sp=(\w)/)||[])[1]||'a',ord=(m)=>Array.from({length:13},(_,i)=>(i*m)%13+1);
- const im=(i)=>'<img src="f/spl'+i+'.webp" alt="">';let h='';
+(function(){const gal=$('spgal'),V=(location.search.match(/sp=(\w)/)||[])[1]||'b',ord=(m)=>Array.from({length:13},(_,i)=>(i*m)%13+1);
+ const FB=[0.66, 0.7, 0.68, 0.65, 0.8, 0.43, 0.48, 0.32, 0.77, 0.52, 0.54, 0.55, 0.49],im=(i)=>'<img src="f/spl'+i+'.webp" alt="" style="--b:'+FB[i-1]+'">';let h='';
  if(V=='b'){const r=(o)=>'<div class="spr">'+o.concat(o).map(im).join('')+'</div>';h=r(ord(5))+r(ord(7))}
  else if(V=='c'){h=ord(5).map(i=>'<div class="sps"><div class="spbg" style="background-image:url(f/spl'+i+'.webp)"></div>'+im(i)+'</div>').join('')}
  else{h=ord(5).concat(ord(5)).map(im).join('')}
